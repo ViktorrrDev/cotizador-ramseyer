@@ -62,7 +62,7 @@ for r, row_data in enumerate(items, 2):
 ws.cell(row=len(items) + 3, column=1, value="Proyecto:").font = Font(bold=True, size=9)
 ws.cell(row=len(items) + 3, column=2, value="Estructura portante transportador de cadena — Prototipo demo")
 ws.cell(row=len(items) + 4, column=1, value="Elaborado:").font = Font(bold=True, size=9)
-ws.cell(row=len(items) + 4, column=2, value="Aglietto Ingeniería — SolidWorks 2024")
+ws.cell(row=len(items) + 4, column=2, value="Elaborado con SolidWorks — exportado para cotizador Zenvia AI")
 
 wb.save("public/sample-bom.xlsx")
 print("BOM guardado en public/sample-bom.xlsx")

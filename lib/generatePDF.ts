@@ -18,35 +18,36 @@ export function generatePDF(info: QuoteInfo, summary: CostSummary) {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const W = 210;
   const margin = 15;
+  const FOOTER_Y = 278;
 
   // ── Header ─────────────────────────────────────────────────────────────
   doc.setFillColor(20, 30, 48);
-  doc.rect(0, 0, W, 38, "F");
+  doc.rect(0, 0, W, 36, "F");
 
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(18);
-  doc.text("AGLIETTO INGENIERÍA", margin, 15);
+  doc.setFontSize(16);
+  doc.text("COTIZACIÓN DE MATERIALES", margin, 14);
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.text("Fabricación de maquinaria y estructuras metálicas a medida", margin, 22);
-  doc.text("Romang, Santa Fe · Argentina", margin, 28);
+  doc.setFontSize(8.5);
+  doc.text("Generado automáticamente desde lista de materiales SolidWorks", margin, 21);
+  doc.text("Zenvia AI · Sistema de cotización automática", margin, 27);
 
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(13);
+  doc.setFontSize(12);
   doc.setTextColor(100, 180, 255);
-  doc.text("COTIZACIÓN", W - margin, 15, { align: "right" });
-  doc.setFontSize(10);
+  doc.text("COTIZACIÓN", W - margin, 14, { align: "right" });
+  doc.setFontSize(9);
   doc.setTextColor(200, 210, 230);
-  doc.text(`N° ${info.numeroCotizacion}`, W - margin, 22, { align: "right" });
-  doc.text(`Fecha: ${new Date().toLocaleDateString("es-AR")}`, W - margin, 28, { align: "right" });
+  doc.text(`N° ${info.numeroCotizacion}`, W - margin, 21, { align: "right" });
+  doc.text(`Fecha: ${new Date().toLocaleDateString("es-AR")}`, W - margin, 27, { align: "right" });
 
   // ── Client / project block ──────────────────────────────────────────────
-  let y = 46;
+  let y = 43;
   doc.setTextColor(30, 30, 30);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(9);
+  doc.setFontSize(8);
   doc.text("CLIENTE", margin, y);
   doc.text("PROYECTO", 110, y);
 
@@ -56,29 +57,32 @@ export function generatePDF(info: QuoteInfo, summary: CostSummary) {
   doc.text(info.cliente || "—", margin, y);
   doc.text(info.proyecto || "—", 110, y);
 
-  y += 5;
-  doc.setFontSize(8.5);
-  doc.setTextColor(100, 100, 100);
-  doc.text(`Entrega estimada: ${info.fechaEntrega || "A confirmar"}`, margin, y);
-  doc.text(`Validez: ${info.validezDias} días corridos`, 110, y);
+  y += 4;
+  doc.setFontSize(8);
+  doc.setTextColor(110, 110, 110);
+  doc.text(`Entrega: ${info.fechaEntrega || "A confirmar"}   ·   Validez: ${info.validezDias} días`, margin, y);
 
   // ── Separator ──────────────────────────────────────────────────────────
-  y += 6;
-  doc.setDrawColor(200, 200, 200);
+  y += 5;
+  doc.setDrawColor(220, 220, 220);
   doc.line(margin, y, W - margin, y);
-  y += 6;
+  y += 4;
 
   // ── Items table ────────────────────────────────────────────────────────
   doc.setTextColor(30, 30, 30);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(9);
+  doc.setFontSize(8.5);
   doc.text("DETALLE DE ÍTEMS", margin, y);
   y += 3;
+
+  // Altura máxima disponible para la tabla (deja 58mm para totales + footer)
+  const tableMaxY = FOOTER_Y - 58;
 
   autoTable(doc, {
     startY: y,
     margin: { left: margin, right: margin },
-    head: [["Ítem", "Descripción", "Material", "Cant.", "Masa (kg)", "Costo material", "Costo corte", "Total"]],
+    tableWidth: "auto",
+    head: [["Ítem", "Descripción", "Material", "Cant.", "Masa (kg)", "Costo mat.", "Costo corte", "Total"]],
     body: summary.lines.map((l) => [
       l.item.item,
       l.item.descripcion || l.item.partNumber,
@@ -92,76 +96,81 @@ export function generatePDF(info: QuoteInfo, summary: CostSummary) {
     headStyles: {
       fillColor: [20, 30, 48],
       textColor: [255, 255, 255],
-      fontSize: 7.5,
+      fontSize: 7,
       fontStyle: "bold",
       halign: "center",
+      cellPadding: 2.5,
     },
-    bodyStyles: { fontSize: 8, textColor: [40, 40, 40] },
-    alternateRowStyles: { fillColor: [245, 247, 250] },
+    bodyStyles: { fontSize: 7.5, textColor: [40, 40, 40], cellPadding: 2 },
+    alternateRowStyles: { fillColor: [246, 248, 251] },
     columnStyles: {
       0: { halign: "center", cellWidth: 10 },
-      3: { halign: "center", cellWidth: 12 },
-      4: { halign: "right", cellWidth: 18 },
-      5: { halign: "right", cellWidth: 28 },
+      3: { halign: "center", cellWidth: 11 },
+      4: { halign: "right", cellWidth: 17 },
+      5: { halign: "right", cellWidth: 26 },
       6: { halign: "right", cellWidth: 22 },
-      7: { halign: "right", cellWidth: 24 },
+      7: { halign: "right", cellWidth: 23 },
     },
-    didDrawPage: () => {},
+    // Si la tabla supera el espacio disponible, cortar en esa posición
+    pageBreak: "avoid",
+    rowPageBreak: "avoid",
+    didParseCell: (data) => {
+      if (data.row.section === "body" && data.cell.y > tableMaxY) {
+        data.cell.styles.fontSize = 0;
+        data.cell.text = [];
+      }
+    },
   });
 
   // ── Totals block ───────────────────────────────────────────────────────
-  y = (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8;
+  y = (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 6;
 
-  const colLeft = 120;
+  // Asegurar que los totales entren antes del footer
+  if (y + 45 > FOOTER_Y) y = FOOTER_Y - 48;
+
+  const colLeft = 118;
   const colRight = W - margin;
 
-  function row(label: string, value: string, bold = false, highlight = false) {
+  function totRow(label: string, value: string, bold = false, highlight = false) {
     if (highlight) {
       doc.setFillColor(20, 30, 48);
-      doc.rect(colLeft - 5, y - 5, colRight - colLeft + 5, 8, "F");
+      doc.rect(colLeft - 4, y - 4.5, colRight - colLeft + 4, 7.5, "F");
       doc.setTextColor(255, 255, 255);
     } else {
-      doc.setTextColor(60, 60, 60);
+      doc.setTextColor(70, 70, 70);
     }
     doc.setFont("helvetica", bold ? "bold" : "normal");
-    doc.setFontSize(bold ? 9.5 : 8.5);
+    doc.setFontSize(bold ? 9 : 8);
     doc.text(label, colLeft, y);
     doc.text(value, colRight, y, { align: "right" });
-    y += 7;
-    doc.setTextColor(60, 60, 60);
+    y += 6.5;
+    doc.setTextColor(70, 70, 70);
   }
 
-  row("Materiales", fmt(summary.subtotalMateriales));
-  row("Corte láser", fmt(summary.subtotalCorte));
-  row("Mano de obra", fmt(summary.subtotalManoObra));
+  totRow("Materiales", fmt(summary.subtotalMateriales));
+  totRow("Corte láser", fmt(summary.subtotalCorte));
+  totRow("Mano de obra", fmt(summary.subtotalManoObra));
 
-  doc.setDrawColor(180, 180, 180);
-  doc.line(colLeft - 5, y - 2, colRight, y - 2);
+  doc.setDrawColor(190, 190, 190);
+  doc.line(colLeft - 4, y - 2, colRight, y - 2);
 
-  row("Subtotal", fmt(summary.subtotalSinMargen));
-  row(`Margen (${summary.lines.length > 0 ? Math.round((summary.margenUsd / summary.subtotalSinMargen) * 100) : 0}%)`, fmt(summary.margenUsd));
+  totRow("Subtotal", fmt(summary.subtotalSinMargen));
+  const margenPct = summary.subtotalSinMargen > 0
+    ? Math.round((summary.margenUsd / summary.subtotalSinMargen) * 100)
+    : 0;
+  totRow(`Margen (${margenPct}%)`, fmt(summary.margenUsd));
 
   y += 1;
-  row("TOTAL", fmt(summary.total), true, true);
+  totRow("TOTAL", fmt(summary.total), true, true);
 
-  // ── Notes ──────────────────────────────────────────────────────────────
-  y += 8;
+  // ── Footer fijo al fondo ───────────────────────────────────────────────
+  doc.setFillColor(237, 240, 245);
+  doc.rect(0, FOOTER_Y + 2, W, 20, "F");
+  doc.setTextColor(140, 140, 140);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(7.5);
-  doc.setTextColor(130, 130, 130);
-  doc.text("• Precios expresados en dólares estadounidenses (USD). Condiciones de pago a convenir.", margin, y);
-  y += 5;
-  doc.text(`• Cotización válida por ${info.validezDias} días corridos desde la fecha de emisión.`, margin, y);
-  y += 5;
-  doc.text("• Los plazos de entrega son estimativos y sujetos a confirmación de materiales.", margin, y);
+  doc.setFontSize(7);
+  doc.text(`Cotización N° ${info.numeroCotizacion}  ·  Validez ${info.validezDias} días corridos  ·  Precios en USD`, W / 2, FOOTER_Y + 8, { align: "center" });
+  doc.text("Zenvia AI · Sistema de cotización automática · zenviaai.net", W / 2, FOOTER_Y + 13, { align: "center" });
 
-  // ── Footer ─────────────────────────────────────────────────────────────
-  doc.setFillColor(240, 242, 246);
-  doc.rect(0, 282, W, 15, "F");
-  doc.setTextColor(120, 120, 120);
-  doc.setFontSize(7.5);
-  doc.text("Aglietto Ingeniería · Romang, Santa Fe · Argentina", W / 2, 288, { align: "center" });
-  doc.text("Generado con sistema automatizado de cotizaciones · Zenvia AI", W / 2, 293, { align: "center" });
-
-  doc.save(`Cotizacion_${info.numeroCotizacion}_${info.cliente.replace(/\s+/g, "_")}.pdf`);
+  doc.save(`Cotizacion_${info.numeroCotizacion}_${info.cliente.replace(/\s+/g, "_") || "cliente"}.pdf`);
 }

@@ -86,7 +86,9 @@ export function parseBOM(file: File): Promise<BOMItem[]> {
             }
           }
 
-          if (item.descripcion || item.partNumber) {
+          // Ignorar filas de metadata (cantidad=0 y masa=0, o item=0)
+          const esMetadata = (item.cantidad === 0 && item.masaKg === 0) || item.item === 0;
+          if ((item.descripcion || item.partNumber) && !esMetadata) {
             items.push(item as BOMItem);
           }
         }
