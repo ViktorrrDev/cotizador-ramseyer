@@ -255,6 +255,11 @@ export default function CotizadorApp() {
               )}
             </div>
             {planoError && <p className="mt-3 text-red-400 text-sm">{planoError}</p>}
+            <div className="mt-3">
+              <a href="/sample-plano.jpeg" download className="text-xs text-purple-400 underline hover:text-purple-300">
+                Descargar plano de ejemplo
+              </a>
+            </div>
             {planoObs && (
               <div className="mt-3 bg-slate-700/50 rounded-lg px-4 py-3 text-xs text-slate-300">
                 <span className="text-slate-400 font-semibold uppercase tracking-wide">Observaciones: </span>
